@@ -1,0 +1,83 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lịch EPE VN 2027</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Lịch EPE"><meta name="theme-color" content="#1f4173">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#17233a;--mut:#66708a;--line:#e3e6ee;--head:#1f4173}
+@media(prefers-color-scheme:dark){:root{--bg:#10182a;--fg:#eef1f8;--mut:#9ba6bf;--line:#29334a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--head);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 18px;border-bottom:5px solid #e08a1e}
+header small{opacity:.8}h1{margin:6px 0 2px;font-size:26px;line-height:1.2}header p{margin:0}
+main{max-width:480px;margin:auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.nav{display:flex;align-items:center;justify-content:space-between}h2{font-size:19px;margin:6px 0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.nav button{font-size:28px;width:48px;height:44px}
+.grid{display:grid;grid-template-columns:26px repeat(7,1fr);gap:3px;text-align:center}
+.grid b{font-size:12px;color:var(--mut);padding:4px 0}
+.fw{font-size:11px;color:var(--mut);align-self:center;font-style:italic}
+.d{height:46px;border-radius:8px;border:2px solid transparent;font-weight:600;padding:0}
+.L{background:#e3262f;color:#fff}.G{background:#92d050;color:#132400}.B{background:#00a6e8;color:#00202e}.S{background:#ffc000;color:#2b1d00}.C{background:#fbd4b4;color:#3a1c00}
+.d.today{border-color:var(--fg)}.d.sel{outline:3px solid #e08a1e;outline-offset:1px}
+#info{margin:14px 0;padding:10px 0;border-block:1px solid var(--line)}
+ul{list-style:none;padding:0;margin:0}li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+li i{width:18px;height:18px;border-radius:5px;flex:none}li span:last-child{margin-left:auto;color:var(--mut)}
+li button{display:contents}
+</style></head><body>
+<header><small>EPE VN, lịch làm việc 2027</small><h1 id="st"></h1><p id="nx"></p></header>
+<main>
+<div class="nav"><button id="p" aria-label="Tháng trước">‹</button><h2 id="t"></h2><button id="n" aria-label="Tháng sau">›</button></div>
+<div class="grid" id="g"></div>
+<p id="sum"></p><div id="info" aria-live="polite"></div>
+<h2>Ngày nghỉ trong tháng (trừ Chủ nhật)</h2><ul id="list"></ul>
+<h2>Cả năm 2027</h2><ul id="year"></ul>
+<p><small>Theo lịch công ty cập nhật ngày 27/10/2026.</small></p>
+</main>
+<script>
+const NAME={L:'Nghỉ lễ theo luật định',G:'Ngày nghỉ công ty tặng',B:'Nghỉ phép công ty ấn định',S:'Chủ nhật',C:'Nghỉ bù',W:'Ngày làm việc'};
+const OFF={L:{1:[1],2:[4,5,6,7,8],4:[16,30],5:[1],9:[2,3],11:[24]},
+G:{1:[2],2:[10],3:[20],4:[17],5:[29],6:[12,26],7:[10],8:[21],9:[4],10:[23],11:[6],12:[4,18]},
+B:{1:[16],3:[6],5:[3],7:[24],8:[7],10:[9]},C:{2:[9]}};
+const WD=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const date=(m,d)=>new Date(2027,m-1,d);
+const type=x=>{const m=x.getMonth()+1,d=x.getDate();for(const k in OFF)if(OFF[k][m]?.includes(d))return k;return x.getDay()?'W':'S'};
+const fmt=x=>`${WD[x.getDay()]}, ${x.getDate()}/${x.getMonth()+1}/${x.getFullYear()}`;
+const $=id=>document.getElementById(id);
+let now,M,sel;
+function days(m){return Array.from({length:new Date(2027,m,0).getDate()},(_,i)=>date(m,i+1))}
+function status(){
+ now=new Date();now.setHours(0,0,0,0);
+ const y=now.getFullYear();
+ $('st').textContent=y==2027?(type(now)=='W'?'Hôm nay đi làm':'Hôm nay được nghỉ'):y<2027?`Còn ${Math.round((date(1,1)-now)/864e5)} ngày đến năm 2027`:'Lịch 2027 đã hết hạn';
+ let x=new Date(Math.max(now,date(1,1)));if(y==2027)x.setDate(x.getDate()+1);
+ while(x.getFullYear()==2027&&['W','S'].includes(type(x)))x.setDate(x.getDate()+1);
+ $('nx').textContent=x.getFullYear()==2027?`Ngày nghỉ tiếp theo (không tính Chủ nhật): ${fmt(x)}`:'';
+}
+function info(){const d=date(M,sel);$('info').innerHTML=`<strong>${fmt(d)}</strong><br>${NAME[type(d)]}`}
+function draw(){
+ $('t').textContent=`Tháng ${M}/2027`;$('p').style.visibility=M>1?'':'hidden';$('n').style.visibility=M<12?'':'hidden';
+ let h=['FW','T2','T3','T4','T5','T6','T7','CN'].map(s=>`<b>${s}</b>`).join('');
+ const all=days(M),lead=(all[0].getDay()+6)%7,cells=[...Array(lead).fill(null),...all];
+ cells.forEach((d,i)=>{
+  if(i%7==0){const f=d||all[0],n=Math.round((f-date(1,1))/864e5);h+=`<span class="fw">${Math.floor((n+4)/7)+1}</span>`}
+  if(i%7==0||d||i>=lead){}
+  h+=d?`<button class="d ${type(d)}${+d==+now?' today':''}${d.getDate()==sel?' sel':''}" data-d="${d.getDate()}" aria-label="${fmt(d)}: ${NAME[type(d)]}">${d.getDate()}</button>`:'<span></span>';
+ });
+ $('g').innerHTML=h;
+ const w=all.filter(d=>type(d)=='W').length;
+ $('sum').textContent=`${w} ngày làm việc, ${all.length-w} ngày nghỉ`;
+ $('list').innerHTML=all.filter(d=>!['W','S'].includes(type(d))).map(d=>`<li><i class="${type(d)}"></i><span>${d.getDate()}/${M}, ${NAME[type(d)]}</span><span>${WD[d.getDay()]}</span></li>`).join('');
+ info();
+}
+function go(m){if(m<1||m>12)return;M=m;sel=(now.getFullYear()==2027&&now.getMonth()+1==m)?now.getDate():1;draw()}
+function init(){status();go(now.getFullYear()==2027?now.getMonth()+1:now.getFullYear()<2027?1:12)}
+$('p').onclick=()=>go(M-1);$('n').onclick=()=>go(M+1);
+$('g').onclick=e=>{if(e.target.dataset.d){sel=+e.target.dataset.d;draw()}};
+let sx,sy;$('g').ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
+$('g').ontouchend=e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))go(M+(dx<0?1:-1))};
+const all=Array.from({length:12},(_,i)=>days(i+1)).flat();
+$('year').innerHTML=['L','G','B','C','S','W'].map(k=>`<li><i class="${k}" style="${k=='W'?'border:1px solid var(--mut)':''}"></i><span>${NAME[k]}</span><span>${all.filter(d=>type(d)==k).length} ngày</span></li>`).join('');
+init();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)init()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
