@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .grid{display:grid;grid-template-columns:26px repeat(7,1fr);gap:3px;text-align:center}
 .grid b{font-size:12px;color:var(--mut);padding:4px 0}
 .fw{font-size:11px;color:var(--mut);align-self:center;font-style:italic}
-.d{height:46px;border-radius:8px;border:2px solid transparent;font-weight:600;padding:0}
+.d small{display:block;font-size:11px;font-weight:400;line-height:1.1}.d{height:50px;border-radius:8px;border:2px solid transparent;font-weight:600;padding:0}
 .L{background:#e3262f;color:#fff}.G{background:#92d050;color:#132400}.B{background:#00a6e8;color:#00202e}.S{background:#ffc000;color:#2b1d00}.C{background:#fbd4b4;color:#3a1c00}
 .d.today{border-color:var(--fg)}.d.sel{outline:3px solid #e08a1e;outline-offset:1px}
 #info{margin:14px 0;padding:10px 0;border-block:1px solid var(--line)}
@@ -40,6 +40,10 @@ G:{1:[2],2:[10],3:[20],4:[17],5:[29],6:[12,26],7:[10],8:[21],9:[4],10:[23],11:[6
 B:{1:[16],3:[6],5:[3],7:[24],8:[7],10:[9]},C:{2:[9]}};
 const WD=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const date=(m,d)=>new Date(2027,m-1,d);
+// ngày mùng 1 âm lịch (giờ Việt Nam): [năm, tháng, ngày, tháng âm]
+const NEW=[[2026,12,9,11],[2027,1,8,12],[2027,2,6,1],[2027,3,8,2],[2027,4,7,3],[2027,5,6,4],[2027,6,5,5],[2027,7,4,6],[2027,8,2,7],[2027,9,1,8],[2027,9,30,9],[2027,10,29,10],[2027,11,28,11],[2027,12,28,12]];
+const lunar=x=>{let r;for(const [y,m,d,lm] of NEW){const s=new Date(y,m-1,d);if(s<=x)r={d:Math.round((x-s)/864e5)+1,m:lm}}r.y=x<new Date(2027,1,6)?'Bính Ngọ':'Đinh Mùi';return r};
+const lt=x=>{const a=lunar(x);return `Âm lịch: ngày ${a.d} tháng ${a.m} năm ${a.y}`};
 const type=x=>{const m=x.getMonth()+1,d=x.getDate();for(const k in OFF)if(OFF[k][m]?.includes(d))return k;return x.getDay()?'W':'S'};
 const fmt=x=>`${WD[x.getDay()]}, ${x.getDate()}/${x.getMonth()+1}/${x.getFullYear()}`;
 const $=id=>document.getElementById(id);
@@ -53,7 +57,7 @@ function status(){
  while(x.getFullYear()==2027&&['W','S'].includes(type(x)))x.setDate(x.getDate()+1);
  $('nx').textContent=x.getFullYear()==2027?`Ngày nghỉ tiếp theo (không tính Chủ nhật): ${fmt(x)}`:'';
 }
-function info(){const d=date(M,sel);$('info').innerHTML=`<strong>${fmt(d)}</strong><br>${NAME[type(d)]}`}
+function info(){const d=date(M,sel);$('info').innerHTML=`<strong>${fmt(d)}</strong><br>${lt(d)}<br>${NAME[type(d)]}`}
 function draw(){
  $('t').textContent=`Tháng ${M}/2027`;$('p').style.visibility=M>1?'':'hidden';$('n').style.visibility=M<12?'':'hidden';
  let h=['FW','T2','T3','T4','T5','T6','T7','CN'].map(s=>`<b>${s}</b>`).join('');
@@ -61,7 +65,7 @@ function draw(){
  cells.forEach((d,i)=>{
   if(i%7==0){const f=d||all[0],n=Math.round((f-date(1,1))/864e5);h+=`<span class="fw">${Math.floor((n+4)/7)+1}</span>`}
   if(i%7==0||d||i>=lead){}
-  h+=d?`<button class="d ${type(d)}${+d==+now?' today':''}${d.getDate()==sel?' sel':''}" data-d="${d.getDate()}" aria-label="${fmt(d)}: ${NAME[type(d)]}">${d.getDate()}</button>`:'<span></span>';
+  h+=d?`<button class="d ${type(d)}${+d==+now?' today':''}${d.getDate()==sel?' sel':''}" data-d="${d.getDate()}" aria-label="${fmt(d)}: ${NAME[type(d)]}. ${lt(d)}">${d.getDate()}<small>${lunar(d).d==1?'1/'+lunar(d).m:lunar(d).d}</small></button>`:'<span></span>';
  });
  $('g').innerHTML=h;
  const w=all.filter(d=>type(d)=='W').length;
@@ -72,7 +76,7 @@ function draw(){
 function go(m){if(m<1||m>12)return;M=m;sel=(now.getFullYear()==2027&&now.getMonth()+1==m)?now.getDate():1;draw()}
 function init(){status();go(now.getFullYear()==2027?now.getMonth()+1:now.getFullYear()<2027?1:12)}
 $('p').onclick=()=>go(M-1);$('n').onclick=()=>go(M+1);
-$('g').onclick=e=>{if(e.target.dataset.d){sel=+e.target.dataset.d;draw()}};
+$('g').onclick=e=>{const b=e.target.closest('[data-d]');if(b){sel=+b.dataset.d;draw()}};
 let sx,sy;$('g').ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
 $('g').ontouchend=e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))go(M+(dx<0?1:-1))};
 const all=Array.from({length:12},(_,i)=>days(i+1)).flat();
